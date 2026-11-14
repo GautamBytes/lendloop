@@ -28,11 +28,10 @@ You need Node.js 22 or later, Docker with Compose, and a Clerk development appli
 4. Copy `.env.example` to `.env`. Generate independent values with `openssl rand -hex 32` for `LENDLOOP_WEBHOOK_SECRET` and `N8N_ENCRYPTION_KEY`. The Compose file reads `.env`; also set the same webhook secret in Convex. The example URLs assume Convex ports 3210 and 3211, and n8n port 15678. If Convex chooses other ports, update `.env` and the command below to match.
 
    ```sh
+   docker compose run --rm --no-deps n8n import:workflow --separate --input=/workflows
+   docker compose run --rm --no-deps n8n publish:workflow --id=lendloop-events
+   docker compose run --rm --no-deps n8n publish:workflow --id=lendloop-overdue
    docker compose up -d
-   docker compose exec -T n8n n8n import:workflow --separate --input=/workflows
-   docker compose exec -T n8n n8n publish:workflow --id=lendloop-events
-   docker compose exec -T n8n n8n publish:workflow --id=lendloop-overdue
-   docker compose restart n8n
    npx convex env set N8N_WEBHOOK_URL http://127.0.0.1:15678/webhook/lendloop-events
    npx convex env set LENDLOOP_WEBHOOK_SECRET "$(sed -n 's/^LENDLOOP_WEBHOOK_SECRET=//p' .env)"
    npm run dev
@@ -43,6 +42,8 @@ You need Node.js 22 or later, Docker with Compose, and a Clerk development appli
    ```sh
    npx convex run fixtures:seed '{"ownerSubject":"user_YOUR_LENDER_ID"}'
    ```
+
+Import and publish before starting n8n on a fresh volume so two processes cannot migrate the same database. If n8n is already running, stop it before importing updated workflows.
 
 The two [n8n exports](n8n/) provide request notifications and daily overdue reminders. Delivery is a **logged mock**. It does not send real email, Slack, or SMS. The mock stores one receipt per event or reminder ID. See [n8n setup and troubleshooting](n8n/README.md).
 

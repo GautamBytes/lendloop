@@ -1,6 +1,6 @@
 # LendLoop workflows
 
-The root [setup instructions](../README.md#run-locally) start a pinned n8n image, then import and activate the two JSON files in [workflows](workflows/). The editor is at [localhost:15678](http://127.0.0.1:15678). Keep this demo instance bound to loopback. Only trusted workflow editors should have access because the Code nodes read the environment.
+The root [setup instructions](../README.md#run-locally) import and activate the two JSON files with a pinned n8n image, then start the service in [workflows](workflows/). The editor is at [localhost:15678](http://127.0.0.1:15678). Keep this demo instance bound to loopback. Only trusted workflow editors should have access because the Code nodes read the environment.
 
 | Workflow              | Trigger and result                                                                                                                                                                         |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
