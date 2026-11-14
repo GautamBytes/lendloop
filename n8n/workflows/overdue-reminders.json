@@ -1,0 +1,196 @@
+{
+  "id": "lendloop-overdue",
+  "name": "LendLoop · Overdue reminders",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "e06780d8d5cf4385143951ab",
+      "name": "Daily at 09:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, -90]
+    },
+    {
+      "parameters": {},
+      "id": "f5a4c156f1e8f2eb3cd2ee8d",
+      "name": "Run reminder check now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 90]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require(\"crypto\");\nconst secret = $env.LENDLOOP_WEBHOOK_SECRET;\nif (typeof secret !== \"string\" || secret.length < 32) {\n  throw new Error(\"LENDLOOP_WEBHOOK_SECRET must contain at least 32 characters\");\n}\nconst baseUrl = $env.LENDLOOP_CONVEX_SITE_URL;\nif (typeof baseUrl !== \"string\" || !/^https?:\\/\\/[^/?#@\\s]+\\/?$/.test(baseUrl)) {\n  throw new Error(\"LENDLOOP_CONVEX_SITE_URL must be an HTTP(S) origin\");\n}\nfunction signedRequest(path, payload) {\n  const body = JSON.stringify(payload);\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  const signature = crypto.createHmac(\"sha256\", secret).update(timestamp + \".\" + body).digest(\"hex\");\n  return { json: { url: baseUrl.replace(/\\/$/, \"\") + path, body, timestamp, signature } };\n}\nreturn [signedRequest(\"/automation/overdue\", {})];"
+      },
+      "id": "e44223973d3c8a42d5b80dd2",
+      "name": "Sign overdue request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": { "redirect": { "followRedirects": false } }
+        }
+      },
+      "id": "8d9fcbb274642b8cc5ff4f84",
+      "name": "Fetch overdue reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require(\"crypto\");\nfunction receiptOutput(type, id, record) {\n  const key = crypto.createHash(\"sha256\").update(id).digest(\"hex\");\n  return {\n    json: { receiptPath: \"/home/node/receipts/\" + type + \"-\" + key + \".json\" },\n    binary: {\n      receipt: {\n        data: Buffer.from(JSON.stringify(record) + \"\\n\", \"utf8\").toString(\"base64\"),\n        mimeType: \"application/json\",\n      },\n    },\n  };\n}\nfunction isOpaqueId(value) {\n  return typeof value === \"string\" && /^[A-Za-z0-9_-]{1,128}$/.test(value);\n}\n\nconst reminders = $input.first().json.reminders;\nif (!Array.isArray(reminders)) throw new Error(\"Convex returned an invalid reminders batch\");\nreturn reminders.map((reminder) => {\n  if (!reminder || Object.keys(reminder).length !== 4 ||\n      !isOpaqueId(reminder.reminderId) || !isOpaqueId(reminder.loanId) ||\n      !isOpaqueId(reminder.recipientId) ||\n      typeof reminder.dueDate !== \"string\" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(reminder.dueDate)) {\n    throw new Error(\"Convex returned an invalid overdue reminder\");\n  }\n  const output = receiptOutput(\"reminder\", reminder.reminderId, {\n    reminderId: reminder.reminderId,\n    loanId: reminder.loanId,\n    recipientId: reminder.recipientId,\n    dueDate: reminder.dueDate,\n  });\n  return { ...output, json: { ...output.json, reminderId: reminder.reminderId } };\n});"
+      },
+      "id": "1bd22e10a87eb44528be93e6",
+      "name": "Prepare reminder receipts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 0]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.receiptPath }}",
+        "dataPropertyName": "receipt",
+        "options": {}
+      },
+      "id": "1a0e0cfec6e3fdbe92695458",
+      "name": "Record reminder deliveries",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [960, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require(\"crypto\");\nconst secret = $env.LENDLOOP_WEBHOOK_SECRET;\nif (typeof secret !== \"string\" || secret.length < 32) {\n  throw new Error(\"LENDLOOP_WEBHOOK_SECRET must contain at least 32 characters\");\n}\nconst baseUrl = $env.LENDLOOP_CONVEX_SITE_URL;\nif (typeof baseUrl !== \"string\" || !/^https?:\\/\\/[^/?#@\\s]+\\/?$/.test(baseUrl)) {\n  throw new Error(\"LENDLOOP_CONVEX_SITE_URL must be an HTTP(S) origin\");\n}\nfunction signedRequest(path, payload) {\n  const body = JSON.stringify(payload);\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  const signature = crypto.createHmac(\"sha256\", secret).update(timestamp + \".\" + body).digest(\"hex\");\n  return { json: { url: baseUrl.replace(/\\/$/, \"\") + path, body, timestamp, signature } };\n}\nreturn $input.all().map(({ json }) => signedRequest(\"/automation/reminder-delivered\", {\n  reminderId: json.reminderId,\n}));"
+      },
+      "id": "90dd9f1cb1697aaf28f886f6",
+      "name": "Sign reminder acknowledgements",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": { "redirect": { "followRedirects": false } }
+        }
+      },
+      "id": "b68dee4bbae8a474d1a42f1a",
+      "name": "Acknowledge reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1440, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "Daily at 09:00 UTC": {
+      "main": [[{ "node": "Sign overdue request", "type": "main", "index": 0 }]]
+    },
+    "Run reminder check now": {
+      "main": [[{ "node": "Sign overdue request", "type": "main", "index": 0 }]]
+    },
+    "Sign overdue request": {
+      "main": [
+        [{ "node": "Fetch overdue reminders", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch overdue reminders": {
+      "main": [
+        [{ "node": "Prepare reminder receipts", "type": "main", "index": 0 }]
+      ]
+    },
+    "Prepare reminder receipts": {
+      "main": [
+        [{ "node": "Record reminder deliveries", "type": "main", "index": 0 }]
+      ]
+    },
+    "Record reminder deliveries": {
+      "main": [
+        [
+          {
+            "node": "Sign reminder acknowledgements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign reminder acknowledgements": {
+      "main": [
+        [{ "node": "Acknowledge reminders", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Etc/UTC",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}

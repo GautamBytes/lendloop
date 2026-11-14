@@ -1,0 +1,123 @@
+{
+  "id": "lendloop-events",
+  "name": "LendLoop · Borrow request notifications",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-events",
+        "responseMode": "responseNode",
+        "options": { "rawBody": true }
+      },
+      "id": "1ad96cd6ddb5708b0e48a928",
+      "name": "Borrow request event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "webhookId": "4f14c523-c14b-473f-823d-f281965d0f27"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require(\"crypto\");\nconst secret = $env.LENDLOOP_WEBHOOK_SECRET;\nif (typeof secret !== \"string\" || secret.length < 32) {\n  throw new Error(\"LENDLOOP_WEBHOOK_SECRET must contain at least 32 characters\");\n}\nfunction receiptOutput(type, id, record) {\n  const key = crypto.createHash(\"sha256\").update(id).digest(\"hex\");\n  return {\n    json: { receiptPath: \"/home/node/receipts/\" + type + \"-\" + key + \".json\" },\n    binary: {\n      receipt: {\n        data: Buffer.from(JSON.stringify(record) + \"\\n\", \"utf8\").toString(\"base64\"),\n        mimeType: \"application/json\",\n      },\n    },\n  };\n}\nfunction isOpaqueId(value) {\n  return typeof value === \"string\" && /^[A-Za-z0-9_-]{1,128}$/.test(value);\n}\n\nconst input = $input.first();\nconst headers = input.json.headers ?? {};\nconst timestamp = headers[\"x-lendloop-timestamp\"];\nconst signature = headers[\"x-lendloop-signature\"];\nconst rawBody = input.binary?.data?.data;\nconst reject = (responseCode, message) => [{ json: { accepted: false, responseCode, message } }];\nif (typeof timestamp !== \"string\" || !/^\\d{10}$/.test(timestamp) ||\n    Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 300 ||\n    typeof signature !== \"string\" || !/^[a-f0-9]{64}$/.test(signature) ||\n    typeof rawBody !== \"string\") {\n  return reject(401, \"Invalid or expired signature\");\n}\n\nconst rawBytes = Buffer.from(rawBody, \"base64\");\nconst expected = crypto.createHmac(\"sha256\", secret).update(timestamp + \".\").update(rawBytes).digest();\nif (!crypto.timingSafeEqual(expected, Buffer.from(signature, \"hex\"))) {\n  return reject(401, \"Invalid or expired signature\");\n}\n\nlet event;\ntry {\n  event = JSON.parse(rawBytes.toString(\"utf8\"));\n} catch {\n  return reject(400, \"Invalid event\");\n}\n\nif (!event || Object.keys(event).length !== 4 ||\n    !isOpaqueId(event.eventId) || !isOpaqueId(event.loanId) || !isOpaqueId(event.recipientId) ||\n    ![\"pending\", \"approved\", \"declined\", \"returned\"].includes(event.kind)) {\n  return reject(400, \"Invalid event\");\n}\n\nconst output = receiptOutput(\"event\", event.eventId, {\n  eventId: event.eventId,\n  loanId: event.loanId,\n  kind: event.kind,\n  recipientId: event.recipientId,\n});\nreturn [{ ...output, json: { ...output.json, accepted: true } }];"
+      },
+      "id": "0582a2b63c88a8e2e3d9352e",
+      "name": "Verify signed event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "event-accepted",
+              "leftValue": "={{ $json.accepted }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "f2a7c1e15aeee64e87de0499",
+      "name": "Event accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.receiptPath }}",
+        "dataPropertyName": "receipt",
+        "options": {}
+      },
+      "id": "0e1a756223ab93f4870101bd",
+      "name": "Record event delivery",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [720, -100],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "7f7abd9bc01ff926e7b468e8",
+      "name": "Acknowledge event",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [960, -100]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.message } }}",
+        "options": { "responseCode": "={{ $json.responseCode }}" }
+      },
+      "id": "e5cee7344e2fa8bc7a198a65",
+      "name": "Reject event",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [720, 100]
+    }
+  ],
+  "connections": {
+    "Borrow request event": {
+      "main": [[{ "node": "Verify signed event", "type": "main", "index": 0 }]]
+    },
+    "Verify signed event": {
+      "main": [[{ "node": "Event accepted?", "type": "main", "index": 0 }]]
+    },
+    "Event accepted?": {
+      "main": [
+        [{ "node": "Record event delivery", "type": "main", "index": 0 }],
+        [{ "node": "Reject event", "type": "main", "index": 0 }]
+      ]
+    },
+    "Record event delivery": {
+      "main": [[{ "node": "Acknowledge event", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Etc/UTC",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}
