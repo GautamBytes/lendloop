@@ -52,7 +52,10 @@ async function conflictingLoan(
     )
     .collect();
 
-  return booked.some((loan) => overlaps(loan, startDate, endDate));
+  const today = utcDay();
+  return booked.some(
+    (loan) => loan.endDate < today || overlaps(loan, startDate, endDate),
+  );
 }
 
 async function refreshAvailability(
