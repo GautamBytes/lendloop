@@ -1,17 +1,21 @@
-# Public catalog and authentication
+# Public catalog and sign-in
 
 ## Sub-features
 
-Public names/categories, sign-in, session-backed Convex access and sign-out.
+Browsing names and categories, signing in with Clerk, loading a signed-in Convex session, and signing out.
 
 ## How to get to it (user POV)
 
-Open the canonical localhost app URL without an active Clerk session.
+Open the app's localhost URL while signed out.
 
 ## Driving it with browser control
 
-Check `Available tools` and confirm no owner, condition or description is shown. Click `Sign in to lend or borrow` and complete Clerk development verification using a dedicated test user. Verify `Tool board`, `My listings`, `My requests` and `Incoming requests`. Sign out using `Open user menu`. Verify the public catalog returns and private listing descriptions disappear.
+Check `Available tools`. You should see names and categories, without owners, conditions, or descriptions.
+
+Click `Sign in to lend or borrow` and complete Clerk's development verification with a test user. Check that `Tool board`, `My listings`, `My requests`, and `Incoming requests` appear.
+
+Use `Open user menu` and `Sign out`. The public catalog should return, and private listing descriptions should disappear.
 
 ## Gotchas
 
-The public backend must contain seed tools to verify its projection. Do not disable Clerk or use synthetic backend identities to claim sign-in passed. Wait for verification preparation before entering the development test code. Use localhost for both the server binding and app URL.
+Add example tools first so you have something to check. Keep Clerk enabled and use a real browser sign-in; a backend identity override doesn't verify login. Wait until Clerk has prepared the code before entering it. Use `localhost` for the server hostname and the app URL.

@@ -20,30 +20,27 @@ const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 const secretKey = process.env.CLERK_SECRET_KEY;
 report(
   Boolean(publishableKey && secretKey),
-  "Clerk client and server keys are configured",
+  "Clerk client and server keys are set",
 );
-report(Boolean(convexUrl), "Convex client URL is configured");
+report(Boolean(convexUrl), "Convex client URL is set");
 
 try {
   const url = new URL(appUrl);
   report(
     ["http:", "https:"].includes(url.protocol),
-    "Application origin uses HTTP(S)",
+    "App URL starts with http:// or https://",
   );
   report(
     !["127.0.0.1", "[::1]"].includes(url.hostname),
-    "Local verification uses canonical localhost for Clerk rewrites",
+    "Local Clerk checks use localhost",
   );
   const response = await fetch(url, {
     redirect: "manual",
     signal: AbortSignal.timeout(8000),
   });
-  report(response.ok, `Application responds successfully (${response.status})`);
+  report(response.ok, `App responds successfully (${response.status})`);
 } catch {
-  report(
-    false,
-    "Application did not respond; start npm run dev using localhost",
-  );
+  report(false, "Couldn't reach the app. Start npm run dev and use localhost.");
 }
 
 if (convexUrl) {
@@ -65,10 +62,13 @@ if (convexUrl) {
             typeof tool.category === "string" &&
             Object.keys(tool).length === 3,
         ),
-      "Convex public catalog responds with only id, name and category",
+      "Public catalog loads with only id, name and category",
     );
   } catch {
-    report(false, "Convex catalog unavailable; check convex dev and its URL");
+    report(
+      false,
+      "Couldn't reach Convex. Check that convex dev is running and the URL matches.",
+    );
   }
 }
 
@@ -88,7 +88,10 @@ if (publishableKey) {
     });
     report(response.ok, "Clerk public signing keys are reachable");
   } catch {
-    report(false, "Clerk signing keys unavailable; check the publishable key");
+    report(
+      false,
+      "Couldn't load Clerk's signing keys. Check the publishable key.",
+    );
   }
 }
 
@@ -99,6 +102,9 @@ try {
   });
   report(response.ok, "n8n health endpoint is ready");
 } catch {
-  report(false, "n8n unavailable; start the documented Compose services");
+  report(
+    false,
+    "Couldn't reach n8n. Start the Compose services from the README.",
+  );
 }
 process.exitCode = failed ? 1 : 0;

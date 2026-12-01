@@ -1,17 +1,21 @@
-# Automation
+# Notifications and reminders
 
 ## Sub-features
 
-Request notifications, signed webhook validation, daily overdue reminders, acknowledgement, retries and replay handling.
+Request notifications, signed webhooks, daily overdue reminders, acknowledgements, retries, and protection against duplicate deliveries.
 
 ## How to get to it (user POV)
 
-Create or decide a borrowing request in the UI. For an overdue reminder, use only synthetic local overdue fixture data.
+Create a borrowing request or respond to one in the app. For reminders, use a fake overdue loan in a local deployment.
 
 ## Driving it with browser control and CLI
 
-Run `node tests/workflows-smoke.mjs .env`. Verify tampered/stale events and extra fields are rejected, valid deliveries produce a stored receipt, and replay adds no duplicate record. Run `node tests/workflows-smoke.mjs .env --overdue` after the synthetic fixture is ready. Verify the signed fetch produces a reminder receipt, the signed acknowledgement updates Convex, and the second execution creates no new reminder. Inspect failed executions in the local n8n editor. The backend tests also check retry and terminal failure states.
+Run `node tests/workflows-smoke.mjs .env`. Check that changed or expired requests and unexpected fields are rejected. Valid deliveries should save a receipt. Replaying the same event should not add another one.
+
+Once the overdue fixture is ready, run `node tests/workflows-smoke.mjs .env --overdue`. Check that the signed fetch produces a receipt and that the signed acknowledgement updates Convex. The second execution should create no new reminder.
+
+Look at failed executions in the local n8n editor when something goes wrong. The backend tests also cover retries and the final failure state.
 
 ## Gotchas
 
-The n8n workflows must be imported and published before service startup. Importing while the same n8n database is active can race migrations. The webhook secret must match on both sides. Logged mock notifications satisfy this brief, but no actual email delivery should be claimed.
+Import and publish the workflows before starting n8n. Importing while the same database is active can make migrations race. Set the same webhook secret on both sides. This demo saves mock receipts, so a passing check doesn't mean a real email was sent.
