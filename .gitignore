@@ -14,3 +14,11 @@ next-env.d.ts
 
 .next-browser/
 .e2e/
+
+# Local coding-agent guidance
+AGENTS.md
+CLAUDE.md
+.agents/
+.claude/
+.codex/
+.cursor/

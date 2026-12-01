@@ -4,6 +4,8 @@ LendLoop is a small app for sharing tools with your neighbors. You can browse wh
 
 The app uses Next.js and TypeScript for the interface, Clerk for sign-in, Convex for the data and backend, and n8n for notifications and overdue reminders.
 
+The code in this repository was developed with LLM assistance.
+
 ## Run it locally
 
 You'll need Node.js 22 or newer, Docker with Compose, and a Clerk development app.
@@ -149,7 +151,7 @@ A passing doctor means the services are ready for a walkthrough. It doesn't prov
 5. Sign in as the admin. Try the trusted badge and all-loans view.
 6. Check n8n executions and receipts after the loan changes.
 
-Run `node tests/workflows-smoke.mjs .env` to check the live notification workflow. The [workflow guide](n8n/README.md#try-an-overdue-reminder) covers the overdue check. The [verification guide](.agents/skills/verify-lendloop/SKILL.md) has the full set of journeys.
+Run `node tests/workflows-smoke.mjs .env` to check the live notification workflow. The [workflow guide](n8n/README.md#try-an-overdue-reminder) covers the overdue check. The automated browser checks below cover the main user journeys.
 
 ## Automated browser checks
 
