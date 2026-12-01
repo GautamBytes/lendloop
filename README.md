@@ -130,7 +130,7 @@ Run the code checks with:
 npm run check
 ```
 
-This runs Prettier, ESLint, TypeScript, the backend tests, and a production build. CI runs the same checks without secrets.
+This runs Prettier, ESLint, TypeScript, the backend tests, and a production build. CI runs the same checks without secrets and also rejects high-severity dependency advisories.
 
 Once the local services are running, check that they're reachable:
 
@@ -150,6 +150,37 @@ A passing doctor means the services are ready for a walkthrough. It doesn't prov
 6. Check n8n executions and receipts after the loan changes.
 
 Run `node tests/workflows-smoke.mjs .env` to check the live notification workflow. The [workflow guide](n8n/README.md#try-an-overdue-reminder) covers the overdue check. The [verification guide](.agents/skills/verify-lendloop/SKILL.md) has the full set of journeys.
+
+## Automated browser checks
+
+The Playwright suite checks the real app in desktop and mobile Chromium. It covers Clerk sign-in and sign-out, public privacy, search and filters, keyboard focus, lending, admin controls, overdue returns, and n8n reminder receipts. It also runs axe checks for WCAG A and AA issues on the public page and listing dialog.
+
+You'll need Docker and a Clerk development app with email-code sign-in and the Convex integration enabled. Supply the same development keys used for local setup, then run:
+
+```sh
+npx playwright install chromium
+npm run test:browser
+```
+
+If your keys live in another checkout, you can read them without copying the file:
+
+```sh
+LENDLOOP_ENV_FILE=/path/to/your/.env.local npm run test:browser
+```
+
+Each run creates three clearly named Clerk test users, a separate local Convex backend, and its own n8n containers and volumes. It builds the frontend into `.next-browser` and serves it at `http://localhost:3400`. Ports 3440, 3441, and 3456 are reserved for that test run. The launcher stops if a port is already in use.
+
+The tests use actual Clerk sessions and backend permissions. They don't add a test login route or replace the backend with mocks. Cleanup removes only users and services owned by that run. If a run is interrupted, use `npm run test:browser:cleanup` with the same development keys.
+
+CI runs these checks for pushes and trusted same-repo PRs. Set `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` as encrypted repository secrets. Fork PRs don't receive them, so the authenticated browser job doesn't run for forks. Missing or production keys fail setup for trusted runs.
+
+Browser reports include screenshots of the main UI states. Failed tests also keep screenshots and video. CI retains these reports for seven days. Auth traces and saved browser sessions aren't uploaded, since they can contain tokens or cookies. The test fixture also redacts credential-bearing URLs and known secrets from diagnostic logs. Private setup logs stay in the ignored `.e2e` directory.
+
+## Finding your way around the UI code
+
+`app/board.tsx` owns the data queries, mutations, selected view, filters, dialog state, and feedback. The files in `app/board/` handle the listing grid, loan list, forms, and dialog behavior. Their data types come from the Convex API, so backend changes are checked against the UI at build time.
+
+Search works with the category filter in both Browse tools and My listings. Clear filters resets both. Loan rows show an Overdue label when an approved loan is past its end date. The borrow form spells out the UTC date rule before you send a request.
 
 ## What I'd change for production
 

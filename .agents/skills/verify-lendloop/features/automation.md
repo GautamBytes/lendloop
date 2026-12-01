@@ -16,6 +16,8 @@ Once the overdue fixture is ready, run `node tests/workflows-smoke.mjs .env --ov
 
 Look at failed executions in the local n8n editor when something goes wrong. The backend tests also cover retries and the final failure state.
 
+The browser suite also runs the real reminder smoke test and checks that its timestamp appears on the loan. It uses its own n8n project and fake local data.
+
 ## Gotchas
 
 Import and publish the workflows before starting n8n. Importing while the same database is active can make migrations race. Set the same webhook secret on both sides. This demo saves mock receipts, so a passing check doesn't mean a real email was sent.
