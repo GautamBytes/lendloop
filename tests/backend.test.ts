@@ -216,6 +216,49 @@ describe("loan lifecycle", () => {
     ).toEqual(["pending", "approved", "returned"]);
   });
 
+  it("blocks new requests and pending approvals while a tool is overdue", async () => {
+    const { t, lender, borrower, outsider } = actors();
+    const listingId = await lender.mutation(api.board.createListing, TOOL);
+    const overdueLoan = await borrower.mutation(api.board.requestLoan, {
+      listingId,
+      startDate: TODAY,
+      endDate: TODAY,
+    });
+    const futureRequest = await outsider.mutation(api.board.requestLoan, {
+      listingId,
+      startDate: TOMORROW,
+      endDate: DAY_AFTER,
+    });
+    await lender.mutation(api.board.decideLoan, {
+      id: overdueLoan,
+      decision: "approved",
+    });
+    vi.setSystemTime(new Date(TOMORROW + "T12:00:00Z"));
+
+    await expect(
+      borrower.mutation(api.board.requestLoan, {
+        listingId,
+        startDate: DAY_AFTER,
+        endDate: DAY_AFTER,
+      }),
+    ).rejects.toThrow("booking during those dates");
+    await expect(
+      lender.mutation(api.board.decideLoan, {
+        id: futureRequest,
+        decision: "approved",
+      }),
+    ).rejects.toThrow("booking during those dates");
+
+    await borrower.mutation(api.board.returnLoan, { id: overdueLoan });
+    await lender.mutation(api.board.decideLoan, {
+      id: futureRequest,
+      decision: "approved",
+    });
+    expect(
+      (await outsider.query(api.board.dashboard, {})).myRequests,
+    ).toMatchObject([{ id: futureRequest, status: "approved" }]);
+  });
+
   it("updates the public board when a future loan starts at midnight", async () => {
     const { t, lender, borrower } = actors();
     vi.stubEnv(

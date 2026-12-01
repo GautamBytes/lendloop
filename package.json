@@ -4,13 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname localhost",
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "doctor": "node scripts/doctor.mjs"
   },
   "engines": {
     "node": ">=22.0.0"
@@ -33,5 +35,8 @@
     "prettier": "^3.0.0",
     "typescript": "^5.9.0",
     "vitest": "4.1.10"
+  },
+  "overrides": {
+    "ws": "8.23.0"
   }
 }

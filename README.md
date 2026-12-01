@@ -37,6 +37,8 @@ You need Node.js 22 or later, Docker with Compose, and a Clerk development appli
    npm run dev
    ```
 
+The development command binds to `localhost`. Use `http://localhost:3000`, and do not override the hostname with `127.0.0.1`: Next.js loopback normalization can turn Clerk's same-origin rewrite into a repeated network request. This does not require changing or bypassing Clerk authentication.
+
 5. Open [LendLoop](http://localhost:3000). Create separate Clerk accounts for a lender and borrower to try both sides. To populate the public catalog, seed six fictional tools belonging to an existing test lender:
 
    ```sh
@@ -55,7 +57,7 @@ The two [n8n exports](n8n/) provide request notifications and daily overdue remi
 | Convex    | Data, access rules, loan state, booking conflicts, and delivery records |
 | n8n       | Request notices, the daily reminder run, and mock delivery receipts     |
 
-A borrower requests a date range. The lender can approve or decline it. Either participant can mark an approved, started loan returned. Both dates are inclusive and interpreted as calendar days in UTC. Approval checks the date range again inside the same transaction as the state change, so simultaneous approvals cannot double-book a tool. Removing a listing hides it and declines pending requests, while retaining approved loans and history so returns can still be recorded.
+A borrower requests a date range. The lender can approve or decline it. Either participant can mark an approved, started loan returned. Both dates are inclusive and interpreted as calendar days in UTC. Approval checks the date range again inside the same transaction as the state change, so simultaneous approvals cannot double-book a tool. An overdue, unreturned loan blocks new requests and pending approvals until it is returned, including requests for later dates. Removing a listing hides it and declines pending requests, while retaining approved loans and history so returns can still be recorded.
 
 ## Security and delivery
 
@@ -67,11 +69,13 @@ A borrower requests a date range. The lender can approve or decline it. Either p
 ## Verify
 
 ```sh
-npm run typecheck
-npm run lint
-npm test
-npm run build
+npm run check
+LENDLOOP_APP_URL=http://localhost:3000 npm run doctor
 ```
+
+`check` runs formatting, lint, TypeScript, backend regression tests, and a production build. CI runs the same checks without secrets. `doctor` is read-only: it checks the running frontend, the public Convex projection, Clerk signing-key availability, and n8n health without printing keys or modifying data. It does not replace a signed-in walkthrough. If using custom Compose environment files or ports, export those settings before running it.
+
+The [verification guide](.agents/skills/verify-lendloop/SKILL.md) maps the required public, lender, borrower, admin, and automation journeys.
 
 For a manual walkthrough, open the public board and confirm it shows only names and categories. Sign in as the borrower, request a tool, then approve it from the lender account. A second overlapping approval must fail. Return the approved loan and confirm it reappears in the public catalog when otherwise available. Sign in as an admin and confirm the trusted badge and loan view are only manageable with that role. Check n8n's execution list and the mock delivery receipts after each state change. Run `node tests/workflows-smoke.mjs .env` for a repeatable check against local n8n. See [the workflow guide](n8n/README.md) for the overdue-loan check.
 
