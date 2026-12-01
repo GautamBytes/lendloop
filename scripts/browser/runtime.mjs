@@ -51,7 +51,7 @@ export async function command(commandName, args, options, label) {
 }
 
 export async function stop(child) {
-  if (!child || child.exitCode !== null) return;
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
   const exited = new Promise((resolve) => child.once("exit", resolve));
   child.kill("SIGINT");
   await Promise.race([
