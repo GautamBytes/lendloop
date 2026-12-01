@@ -7,6 +7,8 @@ export default defineConfig([
   ...nextTypescript,
   globalIgnores([
     ".next/**",
+    ".next-browser/**",
+    ".e2e/**",
     "convex/_generated/**",
     "next-env.d.ts",
     "playwright-report/**",

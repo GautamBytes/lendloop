@@ -37,6 +37,14 @@ Use a real Clerk sign-in for this check. A CLI identity override can check Conve
 
 Run `npm run check` for formatting, lint, TypeScript, backend tests, and the production build. Run `node tests/workflows-smoke.mjs .env` against the running services to check notifications. For overdue reminders, create a fake local overdue loan as described in `n8n/README.md`, then run `node tests/workflows-smoke.mjs .env --overdue`. These smoke tests write test receipts.
 
+## Automated browser suite
+
+Run `npx playwright install chromium` once, then `npm run test:browser` with development keys available. Use `LENDLOOP_ENV_FILE` if the keys are in another checkout. Read the README's browser section before running it: the suite creates and cleans up its own Clerk users, local Convex backend, and n8n project.
+
+The suite runs the actual production frontend in desktop and mobile Chromium. It checks real sign-in, role-specific journeys, overdue reminders, keyboard behavior, layout overflow, and selected WCAG A/AA rules. Failures save screenshots and video, without token-bearing traces or auth state. CI secrets are available only to trusted runs. Don't describe skipped fork-only auth jobs as passes.
+
+Use the manual journeys below when investigating a failure or checking behavior the suite doesn't cover. The board's query and state owner is `app/board.tsx`; view and form components live in `app/board/`.
+
 ## Evidence
 
 Save the commands, exit codes, logs, before-and-after reproductions, browser snapshots or screenshots, and workflow results outside source control. Record the commit and any local changes you tested. Keep secrets and session tokens out of these files.
@@ -57,4 +65,6 @@ Only delete a Clerk user if this run created it and you recorded its exact ID.
 
 - `npm run doctor` runs the read-only readiness check in `scripts/doctor.mjs`.
 - `npm run check` runs the same code checks as CI.
+- `npm run test:browser` runs the real authenticated desktop/mobile suite.
+- `npm run test:browser:cleanup` retries cleanup for an interrupted browser run.
 - `node tests/workflows-smoke.mjs .env --overdue` checks the real n8n and Convex integration with test data.

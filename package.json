@@ -8,11 +8,13 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
-    "doctor": "node scripts/doctor.mjs"
+    "doctor": "node scripts/doctor.mjs",
+    "test:browser": "playwright test",
+    "test:browser:cleanup": "node scripts/browser/cleanup.mjs"
   },
   "engines": {
     "node": ">=22.0.0"
@@ -25,7 +27,11 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@clerk/backend": "3.29.0",
+    "@clerk/testing": "2.3.10",
     "@edge-runtime/vm": "5.0.0",
+    "@playwright/test": "1.65.2",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -34,7 +40,7 @@
     "eslint-config-next": "16.4.6",
     "prettier": "^3.0.0",
     "typescript": "^5.9.0",
-    "vitest": "4.1.10"
+    "vitest": "4.1.12"
   },
   "overrides": {
     "ws": "8.23.0"

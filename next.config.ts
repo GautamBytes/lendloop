@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  distDir: process.env.LENDLOOP_BUILD_DIR ?? ".next",
   poweredByHeader: false,
   devIndicators: false,
   async headers() {

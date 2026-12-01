@@ -11,3 +11,6 @@ test-results/
 .convex/
 
 next-env.d.ts
+
+.next-browser/
+.e2e/

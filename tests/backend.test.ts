@@ -217,7 +217,7 @@ describe("loan lifecycle", () => {
   });
 
   it("blocks new requests and pending approvals while a tool is overdue", async () => {
-    const { t, lender, borrower, outsider } = actors();
+    const { lender, borrower, outsider } = actors();
     const listingId = await lender.mutation(api.board.createListing, TOOL);
     const overdueLoan = await borrower.mutation(api.board.requestLoan, {
       listingId,

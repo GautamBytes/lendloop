@@ -748,3 +748,42 @@ textarea {
     transition: none;
   }
 }
+
+.board-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 12px;
+  max-width: 650px;
+}
+.search-label {
+  flex: 1;
+  min-width: 220px;
+}
+.status-overdue {
+  color: #842c22;
+  background: #fae5dc;
+}
+@media (max-width: 650px) {
+  .view-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .board-filters {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .search-label {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .button {
+    transition: none;
+  }
+}
