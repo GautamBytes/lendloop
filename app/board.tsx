@@ -62,7 +62,7 @@ function dateLabel(date: string | number) {
 function actionError(error: unknown) {
   if (error instanceof ConvexError && typeof error.data === "string")
     return error.data;
-  return "We couldn’t save that change. Try again.";
+  return "We couldn't save your change. Please try again.";
 }
 
 export function Board() {
@@ -284,8 +284,8 @@ export function Board() {
                                   trusted: !listing.trustedLender,
                                 }),
                               listing.trustedLender
-                                ? "Trusted lender status removed."
-                                : "Lender marked as trusted.",
+                                ? "The trusted badge has been removed."
+                                : "This lender now has a trusted badge.",
                             )
                           }
                         >
@@ -415,7 +415,8 @@ export function Board() {
             <>
               <h2 id="dialog-title">Remove {dialog.listing.name}?</h2>
               <p className="dialog-description">
-                Neighbors won’t be able to request this listing anymore.
+                This tool will no longer show up on the board. Existing loans
+                will stay in your history.
               </p>
               <div className="dialog-actions">
                 <button
@@ -677,7 +678,7 @@ function BorrowForm({
           endDate < startDate
         ) {
           setDateError(
-            "Choose a start date from today onward and an end date on or after it.",
+            "Start with today or a later date. The end date can be the same day or later.",
           );
           return;
         }
@@ -713,7 +714,9 @@ function BorrowForm({
           />
         </label>
       </div>
-      <p className="form-hint">The lender will review your requested dates.</p>
+      <p className="form-hint">
+        The lender will check your dates and let you know if the tool is free.
+      </p>
       {dateError && (
         <FeedbackMessage feedback={{ kind: "error", text: dateError }} />
       )}

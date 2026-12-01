@@ -35,7 +35,7 @@ async function loadListing(ctx: QueryCtx, id: Id<"listings">) {
 
 async function loadLoan(ctx: QueryCtx, id: Id<"loans">) {
   const loan = await ctx.db.get(id);
-  if (!loan) throw new ConvexError("This loan could not be found.");
+  if (!loan) throw new ConvexError("We couldn't find this loan.");
   return loan;
 }
 
@@ -171,7 +171,7 @@ export const removeListing = mutation({
   handler: async (ctx, { id }) => {
     const { subject, isAdmin } = await requireViewer(ctx);
     const listing = await ctx.db.get(id);
-    if (!listing) throw new ConvexError("This listing could not be found.");
+    if (!listing) throw new ConvexError("We couldn't find this listing.");
     if (listing.ownerSubject !== subject && !isAdmin) {
       throw new ConvexError("You can only remove your own listings.");
     }
@@ -244,7 +244,7 @@ export const requestLoan = mutation({
 
     if (await conflictingLoan(ctx, listingId, startDate, endDate)) {
       throw new ConvexError(
-        "This tool already has a booking during those dates.",
+        "This tool has another booking, or an earlier loan hasn't been returned yet.",
       );
     }
 
@@ -282,12 +282,14 @@ export const decideLoan = mutation({
     if (decision === "approved") {
       await loadListing(ctx, loan.listingId);
       if (loan.endDate < utcDay())
-        throw new ConvexError("This request’s dates have passed.");
+        throw new ConvexError(
+          "The dates for this request have already passed.",
+        );
       if (
         await conflictingLoan(ctx, loan.listingId, loan.startDate, loan.endDate)
       ) {
         throw new ConvexError(
-          "This tool already has a booking during those dates.",
+          "This tool has another booking, or an earlier loan hasn't been returned yet.",
         );
       }
     }

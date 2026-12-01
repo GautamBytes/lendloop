@@ -1,10 +1,12 @@
-# LendLoop feature map
+# LendLoop walkthroughs
 
-| Feature                           | Journey                                  |
-| --------------------------------- | ---------------------------------------- |
-| Public catalog and authentication | [public-and-auth.md](public-and-auth.md) |
-| Lending and overdue safety        | [lending.md](lending.md)                 |
-| Admin permissions                 | [administration.md](administration.md)   |
-| Notifications and reminders       | [automation.md](automation.md)           |
+These checks cover the main ways people use the app.
 
-Run the doctor first. Read each journey's gotchas and preserve failures rather than weakening assertions.
+| Feature                     | Walkthrough                              |
+| --------------------------- | ---------------------------------------- |
+| Public catalog and sign-in  | [public-and-auth.md](public-and-auth.md) |
+| Lending and overdue tools   | [lending.md](lending.md)                 |
+| Admin controls              | [administration.md](administration.md)   |
+| Notifications and reminders | [automation.md](automation.md)           |
+
+Run the doctor first, then read the gotchas for each walkthrough. If a check fails, keep the result and investigate it. Don't relax the check just to get a pass.

@@ -110,8 +110,8 @@ function PublicCatalog({
               ) : (
                 <p className="auth-note">
                   {sessionUnavailable
-                    ? "Your session couldn’t connect to the tool board. Sign out and try again."
-                    : "Sign-in is unavailable on this instance."}
+                    ? "We couldn't load your signed-in board. Try signing out and back in."
+                    : "Sign-in isn't set up here yet."}
                 </p>
               )}
             </div>
@@ -137,7 +137,7 @@ function PublicCatalog({
             )}
             {tools?.length === 0 && (
               <p className="notice">
-                There are no tools available right now. Check back soon.
+                No tools are available right now. Check back soon.
               </p>
             )}
             {tools && tools.length > 0 && (

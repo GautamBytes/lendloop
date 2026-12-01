@@ -19,7 +19,10 @@ export function Providers({ children }: { children: ReactNode }) {
     return (
       <main className="setup-notice">
         <h1>LendLoop</h1>
-        <p>Set NEXT_PUBLIC_CONVEX_URL to connect the tool library.</p>
+        <p>
+          Add NEXT_PUBLIC_CONVEX_URL to .env.local, then restart the app to
+          connect the tool library.
+        </p>
       </main>
     );
   }

@@ -1,27 +1,54 @@
 # LendLoop workflows
 
-The root [setup instructions](../README.md#run-locally) import and activate the two JSON files with a pinned n8n image, then start the service in [workflows](workflows/). The editor is at [localhost:15678](http://127.0.0.1:15678). Keep this demo instance bound to loopback. Only trusted workflow editors should have access because the Code nodes read the environment.
+These two workflows handle borrowing notifications and overdue reminders. Follow the main [setup guide](../README.md#run-it-locally) to import and publish them, then start n8n. The exports are in [workflows/](workflows/).
 
-| Workflow              | Trigger and result                                                                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Request notifications | `POST /webhook/lendloop-events`. Checks the signature over the exact request bytes and validates the payload. Stores a mock receipt before acknowledging.                                  |
-| Overdue reminders     | Daily at 09:00 UTC, or manual execution. Fetches overdue loans through a signed Convex HTTP request. Stores a mock receipt for each reminder and signs its acknowledgement back to Convex. |
+Open the [n8n editor](http://127.0.0.1:15678) to inspect a run. Keep this demo on your local machine and limit editor access to people you trust. The Code nodes can read environment variables.
 
-Both directions sign `timestamp + "." + body` with HMAC-SHA256. Signatures are lowercase hex, sent as `X-LendLoop-Signature` with Unix seconds in `X-LendLoop-Timestamp`. A signed request expires after five minutes. A delivery ID names one receipt file, so retrying the same ID cannot create another record. The files simulate delivery; they contain opaque IDs and operational fields only. Real notification providers need idempotency support too.
+## What each workflow does
 
-HTTP calls to Convex retry failed requests. Failed executions remain visible in the n8n editor for seven days. If a reminder fails before acknowledgement, Convex can return the unacknowledged item again that day or issue the next day's reminder if the loan is still overdue.
+**Request notifications** start at `POST /webhook/lendloop-events`. The workflow checks the signature against the exact request bytes, validates the payload, and saves a mock receipt. It acknowledges the request only after that receipt is saved.
 
-## Verify a local setup
+**Overdue reminders** run daily at 09:00 UTC, or when you start them manually. The workflow makes a signed request to Convex for overdue loans, saves a mock reminder receipt for each one, and sends a signed acknowledgement back.
+
+The receipts simulate delivery. These workflows don't send real email or chat messages.
+
+## How the signing works
+
+Both sides sign `timestamp + "." + body` with HMAC-SHA256. The lowercase hex signature goes in `X-LendLoop-Signature`. `X-LendLoop-Timestamp` holds the Unix timestamp in seconds. Requests expire after five minutes.
+
+Each delivery ID maps to one receipt file. Retrying the same ID reuses that file, so it doesn't add a duplicate receipt. The file contains IDs and delivery fields, without names or contact details. A real notification provider would need the same protection against duplicate sends.
+
+HTTP calls to Convex retry failed requests. Failed executions stay visible in the n8n editor for seven days. If a reminder fails before acknowledgement, Convex can return it again that day. If the loan is still overdue tomorrow, it can issue a new reminder then.
+
+## Check the notification workflow
+
+With the local services running, use:
 
 ```sh
 node tests/workflows-smoke.mjs .env
 ```
 
-For a reminder smoke test, first create a synthetic overdue loan in a **local** Convex deployment:
+This checks valid and invalid signatures, expired requests, unexpected personal fields, saved receipts, and replay handling.
+
+## Try an overdue reminder
+
+First, add a fake overdue loan to a **local** Convex deployment:
 
 ```sh
 npx convex run fixtures:overdue '{"lenderSubject":"demo-lender","borrowerSubject":"demo-borrower"}'
 node tests/workflows-smoke.mjs .env --overdue
 ```
 
-The first run verifies signed fetch, mock delivery, and acknowledgement. The second checks that the same loan does not create a duplicate receipt that day. To inspect receipts without opening the workflow execution payload, run `docker compose exec -T n8n ls /home/node/receipts`. To rebuild the exported workflows, run `node n8n/build-workflows.mjs` from the repo root.
+The smoke test runs the reminder workflow twice. The first execution checks the signed fetch, saved receipt, and Convex acknowledgement. The second checks that the same loan doesn't get another receipt that day.
+
+To list the receipt files without opening execution payloads:
+
+```sh
+docker compose exec -T n8n ls /home/node/receipts
+```
+
+If you change the workflow builder, regenerate the JSON exports from the repo root:
+
+```sh
+node n8n/build-workflows.mjs
+```

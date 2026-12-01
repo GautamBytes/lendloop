@@ -1,44 +1,60 @@
 ---
 name: verify-lendloop
-description: Verify LendLoop's real Next.js, Clerk, Convex and n8n stack after lending, authentication or automation changes.
+description: Check LendLoop's real Next.js, Clerk, Convex and n8n setup after changes to lending, sign-in or automation.
 ---
 
 # Verify LendLoop
 
 ## Launch
 
-Use Node.js 22+, Docker Compose, and Clerk development keys. Follow `README.md` from `npm ci` through the Convex issuer, admin allowlist and n8n workflow import/publish steps. Create fresh local data and independent webhook secrets. Never deploy verification data to production. Keep the same webhook secret in Convex and Compose.
+You'll need Node.js 22 or newer, Docker Compose, and Clerk development keys. Follow `README.md` to install dependencies, connect the Clerk issuer, set the admin allowlist, and import the n8n workflows.
 
-Run `CONVEX_AGENT_MODE=anonymous npx convex dev` in one terminal, `docker compose up -d` after importing/publishing workflows, and `npm run dev` in another. The frontend uses `http://localhost:3000`. For an isolated port, use `npm run dev -- --port 3300` and `LENDLOOP_APP_URL=http://localhost:3300`. Do not override `--hostname` with `127.0.0.1`; Next's loopback normalization can repeatedly proxy Clerk rewrites. Keep Clerk enabled when checking authentication.
+Use fresh local test data and new webhook secrets. Keep the webhook secret the same in Convex and Compose. Don't send test data to a production deployment.
 
-Readiness requires Convex's functions-ready line, successful workflow activation, and a usable catalog with the sign-in button. A Next ready message alone is insufficient. To seed fictional tools, run the documented `fixtures:seed` command with a dedicated test lender's Clerk subject.
+Start `CONVEX_AGENT_MODE=anonymous npx convex dev` in one terminal. After importing and publishing the workflows, run `docker compose up -d`. Start the frontend in another terminal with `npm run dev`.
+
+Open `http://localhost:3000`. If that port is in use, run `npm run dev -- --port 3300` and set `LENDLOOP_APP_URL=http://localhost:3300` for the checks. Keep the hostname as `localhost`; using `127.0.0.1` can trigger a Next.js rewrite loop with Clerk. Leave Clerk enabled when you test sign-in.
+
+Before you start clicking, check that Convex reports its functions are ready, the workflows are active, and the catalog loads with a sign-in button. A Next.js ready message only tells you the server has started. Use `fixtures:seed` with a test lender's Clerk ID if you need example tools.
 
 ## Doctor
 
-Run `npm run doctor` with the actual app origin and Compose port exported. It performs only reads. It checks Node, required configuration, HTTP readiness, the public Convex projection, Clerk public signing keys and n8n health. It never prints keys or bypasses authentication. Passing the doctor does not prove that a Clerk session or workflow works.
+Run `npm run doctor` with the app URL and Compose port you're actually using. The check only reads data. It looks at Node, the config, the frontend response, the public Convex catalog, Clerk signing keys, and n8n health. It doesn't print secrets.
+
+A passing doctor means the services are reachable. You still need to try sign-in and the workflows themselves.
 
 ## Drive
 
-Use the available browser-control API for the real interface. Browser locators are grounded in the app's accessible names. Use dedicated Clerk development test users, including a lender, borrower and admin. Configure only that admin's real Clerk subject in `LENDLOOP_ADMIN_SUBJECTS`. Use Clerk's documented `+clerk_test` development email convention and test code; never use personal accounts, disable auth, or enter passwords into scripts.
+Use browser control to walk through the real app. The button and field names below match the interface. Create separate Clerk development test users for the lender, borrower, and admin. Add only the test admin's Clerk ID to `LENDLOOP_ADMIN_SUBJECTS`.
 
-Start at the public catalog. Click `Sign in to lend or borrow`, fill `Email address`, and click `Continue`. Wait for the `Check your email` heading and the verification preparation to finish before entering the development test code. Wait for `Tool board`. Filling the code while Clerk is still preparing verification can fail independently of the app.
+Use Clerk's documented `+clerk_test` email convention and development test code. Don't use personal accounts or put passwords in scripts.
 
-Drive the feature map in `features/README.md`. Sign out through `Open user menu` and `Sign out` before changing actors. The lender and borrower must not see `All loans` or admin trust controls. Never replace a browser journey with a backend identity impersonation and claim browser auth passed.
+Start at the public catalog. Click `Sign in to lend or borrow`, fill `Email address`, and click `Continue`. Wait for `Check your email` and for Clerk to finish preparing verification before entering the test code. You should then see `Tool board`.
 
-Run `npm run check` for formatting, lint, type checking, backend regression tests and production build. Run the existing real workflow smoke test with the Compose environment file: `node tests/workflows-smoke.mjs .env`. For overdue reminders, create a synthetic local overdue loan as documented in `n8n/README.md`, then run `node tests/workflows-smoke.mjs .env --overdue`. These tests write synthetic receipts; they are not read-only.
+Follow the [feature map](features/README.md) for the rest. Use `Open user menu` and `Sign out` before switching accounts. Lenders and borrowers must not see `All loans` or the admin trust controls.
+
+Use a real Clerk sign-in for this check. A CLI identity override can check Convex permissions, but it doesn't test browser authentication.
+
+Run `npm run check` for formatting, lint, TypeScript, backend tests, and the production build. Run `node tests/workflows-smoke.mjs .env` against the running services to check notifications. For overdue reminders, create a fake local overdue loan as described in `n8n/README.md`, then run `node tests/workflows-smoke.mjs .env --overdue`. These smoke tests write test receipts.
 
 ## Evidence
 
-Save commands, exit status, test logs, before/after bug reproductions, browser snapshots or screenshots, and observed database/workflow outcomes under a dedicated verification directory outside source control. Do not save secrets or session tokens in evidence. Record the commit and any uncommitted changes tested.
+Save the commands, exit codes, logs, before-and-after reproductions, browser snapshots or screenshots, and workflow results outside source control. Record the commit and any local changes you tested. Keep secrets and session tokens out of these files.
 
-Prove public privacy, actor-specific controls, request/approval/return transitions, the overdue rejection and return-to-recovery path, and automation receipts/acknowledgements. A mock delivery is allowed by the brief, but it must be an actual n8n receipt. Unit mocks do not prove n8n execution. Preserve failed checks and explain their cause.
+Check both what the user sees and what changed in the backend. Cover public privacy, role-specific controls, requests, decisions, returns, and the overdue block. Confirm that returning an overdue loan clears that block.
+
+A mock notification is fine for this brief, but verify that n8n actually saved the receipt and Convex recorded the acknowledgement. Unit-test mocks don't check that integration. Keep failed results too, with a short explanation of what happened.
 
 ## Cleanup
 
-Sign out of test browser sessions. Stop only the frontend and Convex processes started for this run. Stop the run's exact Compose project with `docker compose -p <verification-project> --env-file <verification-env> down`; retain its volumes until proof is reviewed. Never use a broad process-name kill or `down -v` against an existing project. Keep evidence outside the stopped services so it survives cleanup. Do not delete a Clerk user unless this run created it and its exact ID has been recorded.
+Sign out of the test accounts. Stop only the frontend and Convex processes you started. Stop your Compose project with `docker compose -p <verification-project> --env-file <verification-env> down`.
+
+Keep the volumes until you've reviewed the results. Don't kill processes by a broad name or run `down -v` on an existing project. Store the evidence outside these services so stopping them won't remove it.
+
+Only delete a Clerk user if this run created it and you recorded its exact ID.
 
 ## Helpers
 
-- `npm run doctor` runs `scripts/doctor.mjs`, the read-only readiness check.
-- `npm run check` runs the same local checks as CI.
-- `node tests/workflows-smoke.mjs .env --overdue` checks the live n8n and Convex integration using synthetic data.
+- `npm run doctor` runs the read-only readiness check in `scripts/doctor.mjs`.
+- `npm run check` runs the same code checks as CI.
+- `node tests/workflows-smoke.mjs .env --overdue` checks the real n8n and Convex integration with test data.

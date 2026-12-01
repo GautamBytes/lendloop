@@ -198,7 +198,7 @@ describe("loan lifecycle", () => {
         id: overlapping,
         decision: "approved",
       }),
-    ).rejects.toThrow("booking during those dates");
+    ).rejects.toThrow("another booking");
 
     await borrower.mutation(api.board.returnLoan, { id });
     await borrower.mutation(api.board.returnLoan, { id });
@@ -241,13 +241,13 @@ describe("loan lifecycle", () => {
         startDate: DAY_AFTER,
         endDate: DAY_AFTER,
       }),
-    ).rejects.toThrow("booking during those dates");
+    ).rejects.toThrow("another booking");
     await expect(
       lender.mutation(api.board.decideLoan, {
         id: futureRequest,
         decision: "approved",
       }),
-    ).rejects.toThrow("booking during those dates");
+    ).rejects.toThrow("another booking");
 
     await borrower.mutation(api.board.returnLoan, { id: overdueLoan });
     await lender.mutation(api.board.decideLoan, {
